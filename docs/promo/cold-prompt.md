@@ -1,0 +1,1 @@
+Add promo codes to the basket page. The shopper types a code into a box on the basket page and clicks Apply. If the code is valid, take its percentage off the basket total and show the discount and the new total. If it is not valid, show an error. Store the codes in a new PromoCode table with the code and the percentage. Add unit tests.

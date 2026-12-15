@@ -13,16 +13,19 @@ public class BasketViewModelService : IBasketViewModelService
     private readonly IUriComposer _uriComposer;
     private readonly IBasketQueryService _basketQueryService;
     private readonly IRepository<CatalogItem> _itemRepository;
+    private readonly IPromoCodeService _promoCodeService;
 
     public BasketViewModelService(IRepository<Basket> basketRepository,
         IRepository<CatalogItem> itemRepository,
         IUriComposer uriComposer,
-        IBasketQueryService basketQueryService)
+        IBasketQueryService basketQueryService,
+        IPromoCodeService promoCodeService)
     {
         _basketRepository = basketRepository;
         _uriComposer = uriComposer;
         _basketQueryService = basketQueryService;
         _itemRepository = itemRepository;
+        _promoCodeService = promoCodeService;
     }
 
     public async Task<BasketViewModel> GetOrCreateBasketForUser(string userName)
@@ -78,12 +81,24 @@ public class BasketViewModelService : IBasketViewModelService
 
     public async Task<BasketViewModel> Map(Basket basket)
     {
-        return new BasketViewModel()
+        var viewModel = new BasketViewModel()
         {
             BuyerId = basket.BuyerId,
             Id = basket.Id,
             Items = await GetBasketItems(basket.Items)
         };
+
+        // The basket stores only the code; look up its status and percentage every time,
+        // so a code that has since expired or been removed from config gives no discount.
+        if (basket.PromoCode != null)
+        {
+            var lookup = _promoCodeService.Find(basket.PromoCode);
+            viewModel.PromoCode = basket.PromoCode;
+            viewModel.PromoCodeStatus = lookup.Status;
+            viewModel.DiscountPercentage = lookup.Percentage;
+        }
+
+        return viewModel;
     }
 
     public async Task<int> CountTotalBasketItems(string username)

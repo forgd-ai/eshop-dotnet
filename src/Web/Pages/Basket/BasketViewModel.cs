@@ -11,14 +11,28 @@ public class BasketViewModel
     public PromoCodeStatus? PromoCodeStatus { get; set; }
     public decimal DiscountPercentage { get; set; }
 
-    // Stub: implementation pending (docs/promo/design.md, build step 3).
-    public decimal Subtotal() => throw new NotImplementedException();
+    /// <summary>
+    /// The sum of the lines. Lines whose catalog item was deleted are already left out of
+    /// <see cref="Items"/> by <c>BasketViewModelService</c>, so they are not counted.
+    /// </summary>
+    public decimal Subtotal()
+    {
+        return Math.Round(Items.Sum(x => x.UnitPrice * x.Quantity), 2);
+    }
 
-    // Stub: implementation pending (docs/promo/design.md, build step 3).
-    public decimal Discount() => throw new NotImplementedException();
+    /// <summary>
+    /// The discount from the basket's promo code, rounded half up to 2 decimals (D1).
+    /// Zero when there is no code, or the code is expired or unknown.
+    /// </summary>
+    public decimal Discount()
+    {
+        if (PromoCodeStatus is not { } status) return 0m;
+
+        return new PromoCodeLookup(PromoCode, status, DiscountPercentage).DiscountOn(Subtotal());
+    }
 
     public decimal Total()
     {
-        return Math.Round(Items.Sum(x => x.UnitPrice * x.Quantity), 2);
+        return Subtotal() - Discount();
     }
 }

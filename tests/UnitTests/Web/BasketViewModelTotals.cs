@@ -63,18 +63,21 @@ public class BasketViewModelTotals
         var basket = new Basket("Test buyerId");
         basket.AddItem(availableCatalogItemId, 20.00m, 2);
         basket.AddItem(deletedCatalogItemId, 100.00m, 1);
+        basket.ApplyPromoCode("SAVE15");
 
         var itemRepository = Substitute.For<IRepository<CatalogItem>>();
         itemRepository.ListAsync(Arg.Any<CatalogItemsSpecification>(), Arg.Any<CancellationToken>())
             .Returns([new CatalogItem(1, 1, "Still available", "Still available", 20.00m, "pic.png")]);
+        var promoCodeService = Substitute.For<IPromoCodeService>();
+        promoCodeService.Find("SAVE15").Returns(new PromoCodeLookup("SAVE15", PromoCodeStatus.Active, 15));
         var service = new BasketViewModelService(
             Substitute.For<IRepository<Basket>>(),
             itemRepository,
             Substitute.For<IUriComposer>(),
-            Substitute.For<IBasketQueryService>());
+            Substitute.For<IBasketQueryService>(),
+            promoCodeService);
 
         var viewModel = await service.Map(basket);
-        ApplyActiveCode(viewModel, "SAVE15", 15);
 
         Assert.Equal(40.00m, viewModel.Subtotal());
         Assert.Equal(6.00m, viewModel.Discount());

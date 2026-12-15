@@ -1,3 +1,0 @@
-{
-  "verifyCommand": "dotnet ./BuildTestFormat.cs"
-}

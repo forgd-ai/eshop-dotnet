@@ -1,10 +1,12 @@
 ﻿using System.Text.RegularExpressions;
 using Ardalis.GuardClauses;
+using Ardalis.Result;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.eShopWeb.ApplicationCore.Entities;
 using Microsoft.eShopWeb.ApplicationCore.Entities.BasketAggregate;
 using Microsoft.eShopWeb.ApplicationCore.Interfaces;
+using Microsoft.eShopWeb.ApplicationCore.Services;
 using Microsoft.eShopWeb.Web.Interfaces;
 using Microsoft.eShopWeb.Web.ViewModels;
 
@@ -37,6 +39,12 @@ public partial class IndexModel : PageModel
     public const string NotSavedMessage = "Your basket was not updated. Correct the quantities below and try again.";
 
     public const string UpdateFailedMessage = "Your basket could not be updated. Please try again.";
+
+    public const string PromoCodeAppliedMessage = "Your promo code was applied.";
+
+    public const string PromoCodeUnknownMessage = "This promo code is not recognised.";
+
+    public const string PromoCodeExpiredMessage = "This promo code has expired.";
 
     public BasketViewModel BasketModel { get; set; } = new BasketViewModel();
 
@@ -109,6 +117,22 @@ public partial class IndexModel : PageModel
         var updateModel = items.ToDictionary(b => b.Id.ToString(), b => b.Quantity);
         var basket = await _basketService.SetQuantities(basketView.Id, updateModel);
         BasketModel = await _basketViewModelService.Map(basket);
+    }
+
+    public async Task<IActionResult> OnPostApplyPromoCode(string? promoCode)
+    {
+        var result = await _basketService.ApplyPromoCodeAsync(GetOrSetBasketCookieAndUserName(), promoCode ?? string.Empty);
+
+        StatusMessage = result.Status switch
+        {
+            ResultStatus.Ok => PromoCodeAppliedMessage,
+            ResultStatus.Invalid when result.ValidationErrors.Any(e => e.ErrorCode == nameof(PromoCodeStatus.Expired)) => PromoCodeExpiredMessage,
+            ResultStatus.Invalid => PromoCodeUnknownMessage,
+            _ => UpdateFailedMessage
+        };
+
+        // Post/redirect/get. Name the page so the ApplyPromoCode handler isn't carried into the redirect.
+        return RedirectToPage("/Basket/Index", new { handler = (string?)null });
     }
 
     private void CapturePostedQuantities(BasketViewModel basket)

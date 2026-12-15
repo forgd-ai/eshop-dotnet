@@ -1,0 +1,54 @@
+@using Microsoft.eShopWeb.ApplicationCore.Services
+@using Microsoft.eShopWeb.Web.Pages.Basket
+@model BasketViewModel
+@*
+    The subtotal, discount and total lines. Shared by the basket and checkout pages so both show
+    the same figures (R14).
+*@
+<div class="container">
+    @if (Model.PromoCodeStatus == PromoCodeStatus.Active)
+    {
+        <article class="esh-basket-titles esh-basket-titles--clean row">
+            <section class="esh-basket-title col-xs-10"></section>
+            <section class="esh-basket-title col-xs-2">Subtotal</section>
+        </article>
+
+        <article class="esh-basket-items row">
+            <section class="esh-basket-item col-xs-10"></section>
+            <section class="esh-basket-item esh-basket-item--mark col-xs-2" id="basket-subtotal">$ @Model.Subtotal().ToString("N2")</section>
+        </article>
+
+        <article class="esh-basket-titles esh-basket-titles--clean row">
+            <section class="esh-basket-title col-xs-10"></section>
+            <section class="esh-basket-title col-xs-2">Discount (<span id="basket-promo-code-applied">@Model.PromoCode</span>, @Model.DiscountPercentage.ToString("0.##")%)</section>
+        </article>
+
+        <article class="esh-basket-items row">
+            <section class="esh-basket-item col-xs-10"></section>
+            <section class="esh-basket-item esh-basket-item--mark col-xs-2" id="basket-discount">- $ @Model.Discount().ToString("N2")</section>
+        </article>
+    }
+    else if (Model.PromoCode != null)
+    {
+        @* A stored code that has since expired or been removed from config gives no discount (R9, R10). *@
+        <article class="esh-basket-items row">
+            <section class="esh-basket-item col-xs-12 text-warning" id="basket-promo-code-status">
+                Promo code @Model.PromoCode: @(Model.PromoCodeStatus == PromoCodeStatus.Expired ? IndexModel.PromoCodeExpiredMessage : IndexModel.PromoCodeUnknownMessage)
+            </section>
+        </article>
+    }
+
+    <article class="esh-basket-titles esh-basket-titles--clean row">
+        <section class="esh-basket-title col-xs-10"></section>
+        <section class="esh-basket-title col-xs-2">Total</section>
+    </article>
+
+    <article class="esh-basket-items row">
+        <section class="esh-basket-item col-xs-10"></section>
+        <section class="esh-basket-item esh-basket-item--mark col-xs-2" id="basket-total">$ @Model.Total().ToString("N2")</section>
+    </article>
+
+    <article class="esh-basket-items row">
+        <section class="esh-basket-item col-xs-7"></section>
+    </article>
+</div>

@@ -15,13 +15,14 @@ public class RemoveItemsForCatalogItems
 
     private readonly IRepository<Basket> _mockBasketRepo = Substitute.For<IRepository<Basket>>();
     private readonly IAppLogger<BasketService> _mockLogger = Substitute.For<IAppLogger<BasketService>>();
+    private readonly IPromoCodeService _mockPromoCodeService = Substitute.For<IPromoCodeService>();
 
     [Fact]
     public async Task ReturnsNotFoundGivenMissingBasket()
     {
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>())
             .Returns((Basket?)null);
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         var result = await basketService.RemoveItemsForCatalogItemsAsync(TestBasketId, [1]);
 
@@ -37,7 +38,7 @@ public class RemoveItemsForCatalogItems
         basket.AddItem(2, 2.5m, 1);
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>())
             .Returns(basket);
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         var result = await basketService.RemoveItemsForCatalogItemsAsync(TestBasketId, [1]);
 

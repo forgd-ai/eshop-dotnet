@@ -20,13 +20,14 @@ public class SetQuantities
 
     private readonly IRepository<Basket> _mockBasketRepo = Substitute.For<IRepository<Basket>>();
     private readonly IAppLogger<BasketService> _mockLogger = Substitute.For<IAppLogger<BasketService>>();
+    private readonly IPromoCodeService _mockPromoCodeService = Substitute.For<IPromoCodeService>();
 
     [Fact]
     public async Task ReturnsNotFoundGivenMissingBasket()
     {
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>())
             .Returns((Basket?)null);
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         var result = await basketService.SetQuantities(TestBasketId, new Dictionary<string, int>());
 
@@ -38,7 +39,7 @@ public class SetQuantities
     public async Task UpdatesQuantityOfItemWithMatchingId()
     {
         var basket = ArrangeBasketWithOneItem(quantity: 1);
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         var result = await basketService.SetQuantities(TestBasketId, new Dictionary<string, int> { [_itemKey] = 5 });
 
@@ -52,7 +53,7 @@ public class SetQuantities
     public async Task LogsQuantityChangeOfItemWithMatchingId()
     {
         ArrangeBasketWithOneItem(quantity: 1);
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         await basketService.SetQuantities(TestBasketId, new Dictionary<string, int> { [_itemKey] = 5 });
 
@@ -63,7 +64,7 @@ public class SetQuantities
     public async Task LeavesQuantityUnchangedForItemWithoutMatchingId()
     {
         var basket = ArrangeBasketWithOneItem(quantity: 2);
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         await basketService.SetQuantities(TestBasketId, new Dictionary<string, int> { [UnknownItemKey] = 5 });
 
@@ -76,7 +77,7 @@ public class SetQuantities
     public async Task RemovesItemWhoseQuantityIsSetToZero()
     {
         var basket = ArrangeBasketWithOneItem(quantity: 3);
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         await basketService.SetQuantities(TestBasketId, new Dictionary<string, int> { [_itemKey] = 0 });
 
@@ -87,7 +88,7 @@ public class SetQuantities
     public async Task UpdatesQuantityWhenLoggerIsNull()
     {
         var basket = ArrangeBasketWithOneItem(quantity: 1);
-        var basketService = new BasketService(_mockBasketRepo, logger: null!);
+        var basketService = new BasketService(_mockBasketRepo, logger: null!, _mockPromoCodeService);
 
         await basketService.SetQuantities(TestBasketId, new Dictionary<string, int> { [_itemKey] = 4 });
 

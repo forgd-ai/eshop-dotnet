@@ -22,6 +22,11 @@ public static class ConfigureCoreServices
         var catalogSettings = configuration.Get<CatalogSettings>() ?? new CatalogSettings();
         services.AddSingleton<IUriComposer>(new UriComposer(catalogSettings));
 
+        var promoCodeSettings = configuration.GetSection(PromoCodeSettings.CONFIG_NAME).Get<PromoCodeSettings>() ?? new PromoCodeSettings();
+        services.AddSingleton(promoCodeSettings);
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IPromoCodeService, PromoCodeService>();
+
         services.AddScoped(typeof(IAppLogger<>), typeof(LoggerAdapter<>));
         services.AddTransient<IEmailSender, LoggerEmailSender>();
 

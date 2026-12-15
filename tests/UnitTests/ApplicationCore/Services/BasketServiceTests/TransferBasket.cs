@@ -15,6 +15,7 @@ public class TransferBasket
     private readonly string _existentUserBasketBuyerId = "testuser@eshop.test";
     private readonly IRepository<Basket> _mockBasketRepo = Substitute.For<IRepository<Basket>>();
     private readonly IAppLogger<BasketService> _mockLogger = Substitute.For<IAppLogger<BasketService>>();
+    private readonly IPromoCodeService _mockPromoCodeService = Substitute.For<IPromoCodeService>();
 
     public class Results<T>
     {
@@ -40,7 +41,7 @@ public class TransferBasket
 
 
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>()).Returns(x => results.Next());
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
         await basketService.TransferBasketAsync(_nonexistentAnonymousBasketBuyerId, _existentUserBasketBuyerId);
         await _mockBasketRepo.Received().FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>());
     }
@@ -50,7 +51,7 @@ public class TransferBasket
     {
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>())
             .Returns((Basket?)null);
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         await basketService.TransferBasketAsync(_nonexistentAnonymousBasketBuyerId, _existentUserBasketBuyerId);
 
@@ -70,7 +71,7 @@ public class TransferBasket
                         .Then(userBasket);
 
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>()).Returns(x => results.Next());
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         await basketService.TransferBasketAsync(_existentAnonymousBasketBuyerId, _existentUserBasketBuyerId);
 
@@ -91,7 +92,7 @@ public class TransferBasket
                         .Then(userBasket);
 
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>()).Returns(x => results.Next());
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
         await basketService.TransferBasketAsync(_nonexistentAnonymousBasketBuyerId, _existentUserBasketBuyerId);
         await _mockBasketRepo.Received().UpdateAsync(userBasket, Arg.Any<CancellationToken>());
 
@@ -113,7 +114,7 @@ public class TransferBasket
                         .Then(userBasket);
 
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>()).Returns(x => results.Next());
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         await basketService.TransferBasketAsync(_existentAnonymousBasketBuyerId, _existentUserBasketBuyerId);
 
@@ -132,7 +133,7 @@ public class TransferBasket
                         .Then(userBasket);
 
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>()).Returns(x => results.Next());
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
         await basketService.TransferBasketAsync(_nonexistentAnonymousBasketBuyerId, _existentUserBasketBuyerId);
         await _mockBasketRepo.Received().UpdateAsync(userBasket, Arg.Any<CancellationToken>());
         await _mockBasketRepo.Received().DeleteAsync(anonymousBasket, Arg.Any<CancellationToken>());
@@ -148,8 +149,64 @@ public class TransferBasket
                        .Then(userBasket);
 
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>()).Returns(x => results.Next());
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
         await basketService.TransferBasketAsync(_existentAnonymousBasketBuyerId, _nonexistentUserBasketBuyerId);
         await _mockBasketRepo.Received().AddAsync(Arg.Is<Basket>(x => x.BuyerId == _nonexistentUserBasketBuyerId), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CarriesAnonymousPromoCodeGivenUserBasketHasNone()
+    {
+        var anonymousBasket = new Basket(_existentAnonymousBasketBuyerId);
+        anonymousBasket.ApplyPromoCode("SAVE15");
+        var userBasket = new Basket(_existentUserBasketBuyerId);
+
+        var results = new Results<Basket>(anonymousBasket)
+                        .Then(userBasket);
+
+        _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>()).Returns(x => results.Next());
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
+
+        await basketService.TransferBasketAsync(_existentAnonymousBasketBuyerId, _existentUserBasketBuyerId);
+
+        Assert.Equal("SAVE15", userBasket.PromoCode);
+        await _mockBasketRepo.Received(1).UpdateAsync(userBasket, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ReplacesUserPromoCodeWithAnonymousPromoCode()
+    {
+        var anonymousBasket = new Basket(_existentAnonymousBasketBuyerId);
+        anonymousBasket.ApplyPromoCode("SAVE15");
+        var userBasket = new Basket(_existentUserBasketBuyerId);
+        userBasket.ApplyPromoCode("SAVE20");
+
+        var results = new Results<Basket>(anonymousBasket)
+                        .Then(userBasket);
+
+        _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>()).Returns(x => results.Next());
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
+
+        await basketService.TransferBasketAsync(_existentAnonymousBasketBuyerId, _existentUserBasketBuyerId);
+
+        Assert.Equal("SAVE15", userBasket.PromoCode);
+    }
+
+    [Fact]
+    public async Task KeepsUserPromoCodeGivenAnonymousBasketHasNone()
+    {
+        var anonymousBasket = new Basket(_existentAnonymousBasketBuyerId);
+        var userBasket = new Basket(_existentUserBasketBuyerId);
+        userBasket.ApplyPromoCode("SAVE20");
+
+        var results = new Results<Basket>(anonymousBasket)
+                        .Then(userBasket);
+
+        _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>()).Returns(x => results.Next());
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
+
+        await basketService.TransferBasketAsync(_existentAnonymousBasketBuyerId, _existentUserBasketBuyerId);
+
+        Assert.Equal("SAVE20", userBasket.PromoCode);
     }
 }

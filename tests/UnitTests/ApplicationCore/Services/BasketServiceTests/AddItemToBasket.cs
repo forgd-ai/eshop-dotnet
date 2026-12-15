@@ -12,6 +12,7 @@ public class AddItemToBasket
     private readonly string _buyerId = "Test buyerId";
     private readonly IRepository<Basket> _mockBasketRepo = Substitute.For<IRepository<Basket>>();
     private readonly IAppLogger<BasketService> _mockLogger = Substitute.For<IAppLogger<BasketService>>();
+    private readonly IPromoCodeService _mockPromoCodeService = Substitute.For<IPromoCodeService>();
 
     [Fact]
     public async Task InvokesBasketRepositoryGetBySpecAsyncOnce()
@@ -21,7 +22,7 @@ public class AddItemToBasket
 
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>()).Returns(basket);
 
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         await basketService.AddItemToBasket(basket.BuyerId, 1, 1.50m);
 
@@ -35,7 +36,7 @@ public class AddItemToBasket
         basket.AddItem(1, 1.1m, 1);
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>()).Returns(basket);
 
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         await basketService.AddItemToBasket(basket.BuyerId, 1, 1.50m);
 
@@ -47,7 +48,7 @@ public class AddItemToBasket
     {
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>())
             .Returns((Basket?)null);
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         var result = await basketService.AddItemToBasket(_buyerId, 1, 1.50m, 2);
 
@@ -66,7 +67,7 @@ public class AddItemToBasket
         var basket = new Basket(_buyerId);
         _mockBasketRepo.FirstOrDefaultAsync(Arg.Any<BasketWithItemsSpecification>(), Arg.Any<CancellationToken>())
             .Returns(basket);
-        var basketService = new BasketService(_mockBasketRepo, _mockLogger);
+        var basketService = new BasketService(_mockBasketRepo, _mockLogger, _mockPromoCodeService);
 
         var result = await basketService.AddItemToBasket(_buyerId, 1, 1.50m);
 

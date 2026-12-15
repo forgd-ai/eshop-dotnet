@@ -12,4 +12,5 @@ public interface IBasketService
     Task<Result<Basket>> SetQuantities(int basketId, Dictionary<string, int> quantities);
     Task<Result<Basket>> RemoveItemsForCatalogItemsAsync(int basketId, IEnumerable<int> catalogItemIds);
     Task DeleteBasketAsync(int basketId);
+    Task<Result> ApplyPromoCodeAsync(string buyerId, string code);
 }

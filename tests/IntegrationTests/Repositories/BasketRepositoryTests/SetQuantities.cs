@@ -28,7 +28,7 @@ public class SetQuantities
     public async Task RemoveEmptyQuantities()
     {
         var basket = _basketBuilder.WithOneBasketItem();
-        var basketService = new BasketService(_basketRepository, null);
+        var basketService = new BasketService(_basketRepository, null, null);
         await _basketRepository.AddAsync(basket, TestContext.Current.CancellationToken);
         _catalogContext.SaveChanges();
 

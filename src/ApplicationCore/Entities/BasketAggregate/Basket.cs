@@ -13,6 +13,8 @@ public class Basket : BaseEntity, IAggregateRoot
 
     public int TotalItems => _items.Sum(i => i.Quantity);
 
+    public string? PromoCode { get; private set; }
+
 
     public Basket(string buyerId)
     {
@@ -63,4 +65,7 @@ public class Basket : BaseEntity, IAggregateRoot
     {
         BuyerId = buyerId;
     }
+
+    // Stub: implementation pending (docs/promo/design.md, build step 2).
+    public void ApplyPromoCode(string code) => throw new System.NotImplementedException();
 }

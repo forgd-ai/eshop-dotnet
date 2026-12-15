@@ -12,13 +12,19 @@ public class BasketService : IBasketService
 {
     private readonly IRepository<Basket> _basketRepository;
     private readonly IAppLogger<BasketService> _logger;
+    private readonly IPromoCodeService _promoCodeService;
 
     public BasketService(IRepository<Basket> basketRepository,
-        IAppLogger<BasketService> logger)
+        IAppLogger<BasketService> logger,
+        IPromoCodeService promoCodeService)
     {
         _basketRepository = basketRepository;
         _logger = logger;
+        _promoCodeService = promoCodeService;
     }
+
+    // Stub: implementation pending (docs/promo/design.md, build step 2).
+    public Task<Result> ApplyPromoCodeAsync(string buyerId, string code) => throw new System.NotImplementedException();
 
     public async Task<Basket> AddItemToBasket(string username, int catalogItemId, decimal price, int quantity = 1)
     {

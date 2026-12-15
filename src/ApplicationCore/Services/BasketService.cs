@@ -23,8 +23,30 @@ public class BasketService : IBasketService
         _promoCodeService = promoCodeService;
     }
 
-    // Stub: implementation pending (docs/promo/design.md, build step 2).
-    public Task<Result> ApplyPromoCodeAsync(string buyerId, string code) => throw new System.NotImplementedException();
+    public async Task<Result> ApplyPromoCodeAsync(string buyerId, string code)
+    {
+        var basketSpec = new BasketWithItemsSpecification(buyerId);
+        var basket = await _basketRepository.FirstOrDefaultAsync(basketSpec);
+        if (basket == null) return Result.NotFound();
+
+        var lookup = _promoCodeService.Find(code);
+        if (lookup.Status != PromoCodeStatus.Active || lookup.Code == null)
+        {
+            var errorCode = lookup.Status == PromoCodeStatus.Expired ? nameof(PromoCodeStatus.Expired) : nameof(PromoCodeStatus.Unknown);
+            var message = lookup.Status == PromoCodeStatus.Expired ? "The promo code has expired." : "The promo code is not recognised.";
+            return Result.Invalid(new ValidationError
+            {
+                Identifier = nameof(code),
+                ErrorMessage = message,
+                ErrorCode = errorCode
+            });
+        }
+
+        // Store the spelling from config, not what the shopper typed (D5).
+        basket.ApplyPromoCode(lookup.Code);
+        await _basketRepository.UpdateAsync(basket);
+        return Result.Success();
+    }
 
     public async Task<Basket> AddItemToBasket(string username, int catalogItemId, decimal price, int quantity = 1)
     {
@@ -96,6 +118,12 @@ public class BasketService : IBasketService
         {
             // Clamp rather than throw: an over-full merged line must not fail the user's login.
             userBasket.MergeItem(item.CatalogItemId, item.UnitPrice, item.Quantity);
+        }
+        // The anonymous basket's code was applied more recently, so it wins; with none,
+        // the user basket keeps its own (D3).
+        if (!string.IsNullOrWhiteSpace(anonymousBasket.PromoCode))
+        {
+            userBasket.ApplyPromoCode(anonymousBasket.PromoCode);
         }
         await _basketRepository.UpdateAsync(userBasket);
         await _basketRepository.DeleteAsync(anonymousBasket);

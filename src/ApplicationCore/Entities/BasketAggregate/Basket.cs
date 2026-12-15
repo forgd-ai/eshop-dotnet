@@ -66,6 +66,14 @@ public class Basket : BaseEntity, IAggregateRoot
         BuyerId = buyerId;
     }
 
-    // Stub: implementation pending (docs/promo/design.md, build step 2).
-    public void ApplyPromoCode(string code) => throw new System.NotImplementedException();
+    /// <summary>
+    /// Stores <paramref name="code"/> on the basket, replacing any code already there.
+    /// The basket holds at most one code. Callers check the code is valid first.
+    /// </summary>
+    public void ApplyPromoCode(string code)
+    {
+        Guard.Against.NullOrWhiteSpace(code, nameof(code));
+
+        PromoCode = code;
+    }
 }

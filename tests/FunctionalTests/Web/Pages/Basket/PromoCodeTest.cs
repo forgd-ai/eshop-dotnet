@@ -1,5 +1,8 @@
 ﻿using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.eShopWeb.Infrastructure.Data;
 using Microsoft.eShopWeb.Web.Pages.Basket;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using static Microsoft.eShopWeb.FunctionalTests.Web.WebPageHelpers;
 
@@ -101,6 +104,33 @@ public class PromoCodeTest(TestApplication factory)
         Assert.Equal("SAVE15", GetAppliedPromoCode(reloaded));
         Assert.Equal("2.93", GetDiscount(reloaded));
         Assert.Equal("16.57", GetTotal(reloaded));
+    }
+
+    [Theory]
+    [InlineData("OLD10", IndexModel.PromoCodeExpiredMessage)]
+    [InlineData("REMOVED20", IndexModel.PromoCodeUnknownMessage)]
+    public async Task ShowsStoredCodeStatusAndNoDiscountGivenCodeExpiredOrRemovedSinceItWasApplied(string storedCode, string expectedMessage)
+    {
+        // Write the code straight onto the stored basket, as if it had been applied while valid:
+        // OLD10 has since expired, and REMOVED20 is no longer in config (R9, R10).
+        var ct = TestContext.Current.CancellationToken;
+        var email = await CreateUserAsync(factory);
+        await LoginAsync(_client, email);
+        await AddItemToBasketAsync(_client, SweatshirtCatalogItemId);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<CatalogContext>();
+            var basket = await context.Baskets.SingleAsync(b => b.BuyerId == email, ct);
+            basket.ApplyPromoCode(storedCode);
+            await context.SaveChangesAsync(ct);
+        }
+
+        var page = await _client.GetStringAsync("/basket", ct);
+
+        var status = Regex.Match(page, @"id=""basket-promo-code-status"">\s*([^<]*?)\s*<").Groups[1].Value;
+        Assert.Equal($"Promo code {storedCode}: {expectedMessage}", status);
+        Assert.DoesNotContain(@"id=""basket-discount""", page);
+        Assert.Equal("19.50", GetTotal(page));
     }
 
     [Fact]

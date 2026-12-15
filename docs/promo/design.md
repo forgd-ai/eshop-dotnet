@@ -170,6 +170,8 @@ PublicApi, BlazorAdmin, the Order classes, `BasketConfiguration.cs` (D6) and the
 - Running IntegrationTests and AppHostTests.
 
 ## Follow-ups
+- **From the review:** add `_BasketTotals.cshtml` (shared by the basket and checkout pages for R14) to the scope check, or inline it into both pages.
+- **From the review:** add `docs/decisions/` records for D1 (rounding half up) and D2 (checkout shows a discount the order does not get).
 - **Order discount (first follow-up, D2).** Carry the discount into `Order` so that `Order.Total()`, My Orders and Order Details match what the checkout page showed.
 - **Migration.** Add an EF migration and snapshot change for `Basket.PromoCode`, including the column's max length in `BasketConfiguration` (D6). Until then, `IntegrationTests/Migrations/CatalogContextMigrations.MigratedSchemaMatchesTheSchemaBuiltFromTheModel` is expected to fail, and SQL Server runs (Aspire) will break on the missing column.
 - **Startup validation.** Check the promo config at startup: percentage greater than 0 and at most 100, no duplicate codes, expiry date present.
